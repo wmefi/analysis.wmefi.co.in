@@ -1,0 +1,298 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Hash;
+use App\SurveyDetails;
+use App\User;
+use App\MapSurvey;
+use Excel;
+use Session;
+use Mail;
+use App\Mail\PaymentMail;
+
+class ImportUserController extends Controller {
+
+    /**
+     * Create a new controller instance.
+     *
+     * @return void
+     */
+    public function __construct() {
+//        $this->middleware('auth');
+    }
+
+    /**
+     * Show the application dashboard.
+     *
+     * @return \Illuminate\Contracts\Support\Renderable
+     */
+//    public function importUsersAndMapView() {
+//        return view('admin.import_users.importUserandMap');
+//    }
+
+    public function importUsersAndMap(Request $request) {
+        if ($request->method() == "POST") {
+            $this->validate($request, [
+                'import_file' => 'required|mimes:xls,xlsx',
+                 'surveyname' => 'required',
+            ],['surveyname.required'=>'Please select the survey name']);
+            $post = $request->except('import_file');
+
+//        dd($request->all());
+            if ($request->hasFile('import_file')) {
+
+                $array = Excel::toArray(new \App\Imports\UsersImport, $request->file('import_file'))[0];
+                $data = array_splice($array, 0, 1);
+                
+                if($post['generatePassword']){
+
+                    if (count($array)) {
+                        foreach ($array as $value) {
+                            $row = array_combine($data[0], $value);
+                            
+                            $re = '/DR\.|DR\s\.|DR\s/i';
+                            $str = $row['Customer Name'];
+                            $subst = '';
+                            $result = trim(preg_replace($re, $subst, $str));
+                            $nameToLower = strtolower(preg_replace('/[^a-zA-Z]+/', '', $result));
+                            $fname = substr($nameToLower, 0, 4);
+                            $mob = substr($row['Mobile no. of Customer'], -4);
+                            
+                            $password = Hash::make($fname.'@'.$mob);
+
+                            $arr = ['name' => $row['Customer Name'], 'email' => $row['E-mail ID of Customer'], 'mobile' => "".$row['Mobile no. of Customer'], 'password' => $password, 'ask_password' => 1];
+                            
+                            $user = User::firstOrCreate(['mobile' => $arr['mobile']], $arr);
+                            $user->token = $this->encodeId($user->id);
+                            
+                            $user->password = $password;
+                            $user->ask_password = 1;
+                            //$user->registration_complete = null;
+                            
+                            $user->save();
+                            $sid = $request->get('surveyname');
+
+                            if ($user != null) {
+                                $survey = MapSurvey::firstOrCreate(['user_id' => $user->id, 'survey_id' => $sid],['survey_status' => 'incomplete',
+                                            'payment_status' => 'pending','amount' => $row['Activity Amount']]);
+
+                                $survey->token = $this->encodeId($survey->id);
+                                $survey->save();
+                            }
+                        }
+                    }
+                    
+                }else{
+                    
+                    if (count($array)) {
+                        foreach ($array as $value) {
+                            $row = array_combine($data[0], $value);
+    //                        dd($row);
+                            $arr = ['name' => $row['Customer Name'], 'email' => $row['E-mail ID of Customer'], 'mobile' => "".$row['Mobile no. of Customer']];
+                            
+                            $user = User::firstOrCreate(['mobile' => $arr['mobile']], $arr);
+                            $user->token = $this->encodeId($user->id);
+                            $user->save();
+                            $sid = $request->get('surveyname');
+
+                            if ($user != null) {
+                                $survey = MapSurvey::firstOrCreate(['user_id' => $user->id, 'survey_id' => $sid],['survey_status' => 'incomplete',
+                                            'payment_status' => 'pending','amount' => $row['Activity Amount']]);
+
+                                $survey->token = $this->encodeId($survey->id);
+                                $survey->save();
+                            }
+
+                        }
+                    }                    
+                }
+            }
+
+            Session::flash('success', 'Imported successfully..');
+//            return redirect('admin/sendEmail');
+        }
+        $surveys = SurveyDetails::all();
+//        dd($surveys);
+        return view('admin.import_users.importUserandMap', ['surveys' => $surveys]);
+    }
+
+    public function importSpecialDoctors(Request $request)
+    {
+        if($request->method() == "POST")
+        {
+            $this->validate($request, ['import_file' => 'required|mimes:xls,xlsx'],
+                ['import_file.required'=>'Please select the file']);
+            
+            Excel::import(new \App\Imports\SpecialUsersImport, $request->file('import_file'));
+            Session::flash('success', 'Imported successfully..');
+                
+        }
+        return view('admin.import_users.importspecialdoctors');
+    }
+    
+    public function setPassword(Request $request){
+        
+        if ($request->method() == "POST") {
+            $this->validate($request, [
+                'import_file' => 'required|mimes:xls,xlsx',
+            ]);
+            $post = $request->except('import_file');
+
+            if ($request->hasFile('import_file')) {
+
+                $array = Excel::toArray(new \App\Imports\UsersImport, $request->file('import_file'))[0];
+                $data = array_splice($array, 0, 1);
+   
+                if (count($array)) {
+//                    $incomplete_reg_users = User::whereNull('registration_complete')->pluck('id','mobile')->toArray(); //mobile => key,id => value
+                    $incomplete_reg_users = User::pluck('id','mobile')->toArray(); //mobile => key,id => value
+                    $pass_arr = array();
+                    foreach ($array as $value) {
+                        $row = array_combine($data[0], $value);
+                        $mobile = preg_replace("/\s+/", "", $row['Mobile no. of Customer']);
+
+                        if(array_key_exists($mobile,$incomplete_reg_users)){
+                            $re = '/DR\.|DR\s\.|DR\s/i';
+                            $str = $row['Customer Name'];
+                            $subst = '';
+                            $result = trim(preg_replace($re, $subst, $str));
+                            $nameToLower = strtolower(preg_replace('/[^a-zA-Z]+/', '', $result));
+                            $fname = substr($nameToLower, 0, 4);
+                            $mob = substr($mobile, -4);
+                            $pass = $fname.'@'.$mob;
+                            $password = Hash::make($pass);
+                            $pass_arr[$mobile]['name'] = $str;
+                            $pass_arr[$mobile]['pass'] = $pass;
+                            $user = User::where('mobile',$mobile)->first();
+                            $user->password = $password;
+                            $user->ask_password = 1;
+                            $user->save();
+                        }
+                    }
+                    Session::flash('success', 'password updated successfully...');
+                    return Excel::download(new \App\Exports\SetPasswordExport($pass_arr), 'SetPassword_' . date('_d-m-Y_hia') . '.xlsx');
+                }
+            }
+        }
+        return view('admin.import_users.setPassword');
+    }
+    
+    public function importPaymentDoctors(Request $request) {
+        
+        if ($request->method() == "POST") {
+            $this->validate($request, [
+                'import_file' => 'required|mimes:xls,xlsx',
+                 'surveyname' => 'required',
+            ],['surveyname.required'=>'Please select the survey name']);
+            
+            $post = $request->except('import_file');
+            $sid = $request->get('surveyname');
+            
+            $user_recs = User::select(['mobile','name','id'])->get()->toArray();
+            foreach($user_recs as $user){
+                $users[$user['mobile']]['name'] = $user['name'];
+                $users[$user['mobile']]['id'] = $user['id'];
+            }
+            //123456 = ['id' = 12,'name' = 'abc'];
+            
+            if ($request->hasFile('import_file')) {
+                $array = Excel::toArray(new \App\Imports\UsersImport, $request->file('import_file'))[0];
+                $data = array_splice($array, 0, 1);
+                if (count($array)) {
+                    foreach ($array as $value) {
+                        $row = array_combine($data[0], $value);
+                        $mobile = $row['mobile'];
+                        
+                        if(array_key_exists($mobile, $users))
+                        {
+                            //update tbl_survey_mapping set amt = x and utr = x and payment_date = xx  WHERE mob = 123 and survey_id = x and survey_status = completed.
+                            $arr = ['amount' => $row['amount'],
+                                    'utr' => $row['utr'],
+                                    'payment_date' => $row['date'],
+                                    'tds' => $row['tds'],
+                                    'amount_transferred' => $row['amount_transferred'],
+                                    'bank_name' => $row['bank_name']
+                                    ];
+
+                            $affectedRows = MapSurvey::where('user_id',$users[$mobile]['id'])
+                                                        ->where('survey_id',$sid)
+                                                        ->where('survey_status',"complete")
+                                                        ->update($arr);
+                        }
+                    }
+                }
+                echo 'Records updated successfully.....';
+                exit;
+            }
+        }
+
+        $surveys = SurveyDetails::all();
+        return view('admin.import_users.importPaymentDoctors', ['surveys' => $surveys]);
+    }
+    
+    public function sendPaymentEmail(Request $request) {
+
+        if ($request->method() == "POST") {
+            $this->validate($request, [
+                'surveyname' => 'required',
+            ],['surveyname.required'=>'Please select the survey name']);
+            
+            $sid = $request->get('surveyname');
+            $temp_arr = $users = array();
+            
+            $user_recs = User::select(['name','email','id'])->get()->toArray();
+            foreach($user_recs as $user){
+                $users[$user['id']]['name'] = $user['name'];
+                $users[$user['id']]['email'] = $user['email'];
+            }
+
+            //select * from tbl_survey_mapping where survey_id =x & survey_status = completed & mail_sent = 0 & amt >1 & UTR = not blank & payment_date = not blank LIMIT 50
+            $recs = MapSurvey::where('survey_id',$sid)
+                                ->where('survey_status','complete')
+                                ->where('mail_sent',0)
+                                ->where('amount','>',1)
+                                ->whereNotNull('utr')
+                                ->whereNotNull('payment_date')
+                                ->take(50)->get();
+            if(isset($recs)){
+                foreach ($recs as $value) {
+                    $user_id = $value['user_id'];
+                    $email = $name = "";
+                    if(array_key_exists($user_id, $users))
+                    {
+                        $email = $users[$user_id]['email'];
+                        $name = $users[$user_id]['name'];
+                        //$email = //"kondaaishwarya1998@gmail.com";
+                                //"ratnakargundla@gmail.com";
+                        $arr = ['name' => $name, 'email' => $email, 
+                                'survey_name' => $value->getSurveys->survey_name,
+                                'amount' => $value->amount,
+                                'payment_date' => $value->payment_date,
+                                'utr' => $value->utr,
+                                'tds' => $value->tds,
+                                'amount_transferred' => $value->amount_transferred,
+                                'bank_name' => $value->bank_name];
+                        try {
+                            Mail::to($email)->send(new PaymentMail($arr,$value['utr']));
+                            $value->update(['mail_sent' => 1]);
+                        } catch (\Swift_RfcComplianceException $e) { 
+                            $temp_arr[$user_id] = $email; 
+                            continue ;
+                        }
+                    }
+                }
+            }
+            echo '<pre>';
+            print_r($temp_arr);
+            echo '<br>';
+            echo 'Email sent successfully.....';
+            exit;
+        }
+
+        $surveys = SurveyDetails::all();
+        return view('admin.import_users.sendPaymentEmail', ['surveys' => $surveys]);
+    }
+}

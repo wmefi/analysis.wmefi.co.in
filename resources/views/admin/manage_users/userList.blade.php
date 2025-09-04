@@ -1,0 +1,104 @@
+@extends('admin.layouts.app')
+
+@section('content')
+<div class="page-wrapper" style="padding-left: 0; padding-top: 0;">
+    <div class="page-wrapper">
+        <div class="page-body">
+            <div class="row">
+                <div class="col-sm-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="row">
+                                <div class="col-xs-12 col-sm-12 col-sm-12 col-md-6">
+                                    <h5>Manage Doctors</h5>
+                                </div>
+                                <div class="col-xs-12 col-sm-12 col-md-6" style="text-align: right;">
+                                    <button type="text" id="btnFiterClear" class="btn btn-sm btn-out-dashed btn-inverse btn-square">Clear Search</button>&nbsp;
+                                    <a href="{{ url('/admin/addDoctor') }}" class="btn btn-sm btn-out-dashed btn-primary btn-square">Add Doctor</a>
+                                </div>
+                            </div>
+                            <div class="border-below"></div>
+                        </div>
+                        <div class="card-block">
+                            <div class="dt-responsive table-responsive">
+                                <table id="user" class="table table-striped table-bordered nowrap" style="width: 100%">
+                                    <thead>
+                                        <tr>
+                                            <th>Sr. No.</th>
+                                            <th>Name</th>
+                                            <th>Email</th>
+                                            <th>Mobile</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('custom_css')
+<style>
+    i.icon-remove, i.icon-edit {
+        color: #FFFFFF !important;
+    }
+</style>
+<link rel="stylesheet" type="text/css" href="{{ asset("admin/bower_components/datatables.net-bs4/css/dataTables.bootstrap4.min.css") }}">
+<link rel="stylesheet" type="text/css" href="{{ asset("admin/assets/pages/data-table/css/buttons.dataTables.min.css") }}">
+<link rel="stylesheet" type="text/css" href="{{ asset("admin/bower_components/datatables.net-responsive-bs4/css/responsive.bootstrap4.min.css") }}">
+@endsection
+
+@section('custom_js')
+
+<script src="{{ asset("admin/bower_components/datatables.net/js/jquery.dataTables.min.js") }}" ></script>
+<script src="{{ asset("admin/bower_components/datatables.net-bs4/js/dataTables.bootstrap4.min.js") }}" ></script>
+<script src="{{ asset("admin/bower_components/datatables.net-responsive/js/dataTables.responsive.min.js") }}" ></script>
+
+
+
+<script type="text/javascript">
+jQuery(function () {
+    jQuery.ajaxSetup({
+        headers: {
+            'X-CSRF-TOKEN': '{{csrf_token()}}'
+        }
+    });
+
+    var user_list = jQuery('#user').DataTable({
+        processing: true,
+        serverSide: true,
+        responsive: true,
+        ajax: {
+            url: "{{ url('/admin/user-datatable-data') }}",
+            data: function (d) {
+                d.keyword = jQuery('input[type=search]').val();
+            }
+        },
+        columns: [
+            {data: 'id', render: function (data, type, row, meta) {
+                    return meta.row + meta.settings._iDisplayStart + 1;
+                }
+            },
+            {data: 'name', name: 'name'},
+            {data: 'email', name: 'email'},
+            {data: 'mobile', name: 'mobile'},
+            {data: 'action', name: 'action', orderable: false, searchable: false}
+        ]
+    });
+    $('#btnFiterClear').on('click', function () {
+        user_list.search('').columns().search('').draw();
+    });
+
+    jQuery(document).on("click", "button.user_delete_alert", function () {
+        if (confirm("Are you sure, want to delete?"))
+            jQuery(this).parent().submit();
+    });
+});
+</script>
+
+@endsection

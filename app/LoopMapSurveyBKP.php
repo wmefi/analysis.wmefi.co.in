@@ -1,0 +1,54 @@
+<?php
+
+namespace App;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\Activitylog\Traits\LogsActivity;
+use DB;
+
+
+class LoopMapSurveyBKP extends Model {
+
+    use SoftDeletes;
+
+    protected $guard = 'admin';
+    protected $table = 'tbl_survey_mapping_28dec23';
+    protected $primaryKey = 'id';
+    protected $dates = ['deleted_at'];
+    protected $fillable = [
+        'user_id','survey_id','survey_status', 'payment_status','payment_date','amount', 'utr','tds','amount_transferred',
+        'bank_name','mail_sent', 'payment_approved', 'approval_date', 'approved_by', 'created_at', 'updated_at', 'deleted_at', 'created_by', 'updated_by', 'deleted_by',
+        'signature','rbm_mobile', 'abm_mobile', 'activity_no', 'ip_address', 'user_agent'
+    ];
+    
+public function getUser() {
+        return $this->hasOne('App\User', 'id', 'user_id');
+    }
+    public function getSurveys() {
+        return $this->belongsTo('App\SurveyDetails', 'survey_id', 'survey_id');
+    }
+    
+    protected static $logFillable = true;
+    protected static $logOnlyDirty = true;
+    protected static $submitEmptyLogs = false;
+
+    /**
+     * The attributes that should be hidden for arrays.
+     *
+     * @var array
+     */
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
+
+    /**
+     * The attributes that should be cast to native types.
+     *
+     * @var array
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+    ];
+
+}

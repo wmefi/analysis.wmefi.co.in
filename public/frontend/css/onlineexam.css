@@ -1,0 +1,206 @@
+.que_ans{ color:#373435}
+.que_ans img{ width:200px; margin:20px 0 20px 0}
+
+.que_ans_title{ background:#b53443; padding:10px 0;}
+.que_ans_title h1{font-family:Gotham; font-weight:900; font-size:40px; color:#fff; padding:0; margin:0; text-align:center}
+
+.que_ans_content{ padding:30px 40px}
+
+.que_ans_content ol{ padding:0; margin:0}
+.que_ans_content ol li{ padding:15px 0; margin:0;font-family:'Gotham'; font-size:18px; font-weight:500}
+.que_ans_content ol li ul{ padding: 0; margin:20px 0 0 0}
+.que_ans_content ol li ul li{ list-style:none; padding:10px 0; margin:0; }
+.que_ans_content ol li ul li label{font-family:'Gotham'; font-size:18px;font-weight:normal !important}
+
+[type="radio"]:checked,
+[type="radio"]:not(:checked) {
+    position: absolute;
+    left: -9999px;
+}
+[type="radio"]:checked + label,
+[type="radio"]:not(:checked) + label
+{
+    position: relative;
+    padding-left: 48px;
+    cursor: pointer;
+    line-height: 28px;
+    display: inline-block;
+    color: #666;
+}
+[type="radio"]:checked + label:before,
+[type="radio"]:not(:checked) + label:before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height:30px;
+    border: 2px solid #ddd;
+    border-radius:0;
+    background: #fff;
+}
+[type="radio"]:checked + label:after,
+[type="radio"]:not(:checked) + label:after {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: #105fb5;
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    border-radius:0;
+    -webkit-transition: all 0.2s ease;
+    transition: all 0.2s ease;
+}
+[type="radio"]:not(:checked) + label:after {
+    opacity: 0;
+    -webkit-transform: scale(0);
+    transform: scale(0);
+}
+
+[type="radio"]:checked + label:after {
+    opacity: 1;
+    -webkit-transform: scale(1);
+    transform: scale(1);
+}
+
+.submit_btn{ text-align:center}
+
+.submit_btn .exam_btn{
+    background:linear-gradient(#97999b, #ebecec); 
+    color:#373435; border:0px; 
+    border-radius:20px; 
+    padding:10px 25px;
+    font-family:'Gotham';
+    font-size:18px; 
+    font-weight:500;
+    box-shadow: 3px 2px 2px 0px rgba(15,157,219,0.99);
+    margin:30px 20px 0 20px;
+    outline: none;
+}
+.diabetes_sec .que_ans_title{
+    background-color: #1060b6;
+}
+
+.diabetes_radio:checked + label:after,
+.diabetes_radio:not(:checked) + label:after{
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: #1060b6;
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    border-radius:0;
+    -webkit-transition: all 0.2s ease;
+    transition: all 0.2s ease;
+}
+
+.checkLabel{
+    padding-left: 48px;
+    cursor: pointer;
+    line-height: 28px;
+    display: inline-block;
+    color: #666;
+    /*display: flex;*/
+}
+.checkboxSurvey {
+    content: '';
+    left: 0;
+    top: 0;
+    width: 30px!important;
+    height: 30px!important;
+    border: 2px solid #ddd;
+    border-radius: 0;
+    background: #fff;
+}
+
+.checkboxSurvey:checked :before,
+.checkboxSurvey:not(:checked):before {
+    content: '';
+    left: 0;
+    top: 0;
+    width: 30px;
+    height:30px;
+    border-radius:0;
+    background: #fff;
+}
+.checkboxSurvey:checked:after,
+.checkboxSurvey:not(:checked):after {
+    content: ''!important;
+    padding: 14px;
+    width: 20px;
+    height: 20px;
+    background-color: #105fb5;
+    position: absolute;
+    border-radius: 0;
+    -webkit-transition: all 0.2s ease;
+    transition: all 0.2s ease;
+}
+.checkboxSurvey:not(:checked):after {
+    content: '';
+    opacity: 0;
+    -webkit-transform: scale(0);
+    transform: scale(0);
+}
+
+.checkboxSurvey:checked :after {
+    content: '';
+    opacity: 1;
+    -webkit-transform: scale(1);
+    transform: scale(1);
+}
+
+.responsiveLl{
+    margin: 20px 0px;
+}
+
+input.inputResponsive{
+    padding: 22px;
+    width: 44%;
+}
+
+@media only screen and (max-width: 600px) {
+    .selectClass{
+        width: 100%!important;
+    }
+    .buttonContainer{        
+        display: flex;
+        flex-direction: column-reverse;
+    }
+    .buttonResponsive{
+        width: 50%
+    }
+    input.inputResponsive{
+        padding: 22px;
+        width: 100%;
+    }
+
+    .checkboxSurvey {
+        content: '';
+        left: 0;
+        top: 0;
+        width: 60px!important;
+        height: 30px!important;
+        border: 2px solid #ddd;
+        border-radius: 0;
+        background: #fff;
+    }
+
+    .checkboxSurvey:checked:after, .checkboxSurvey:not(:checked):after {
+        content: ''!important;
+        padding: 14px;
+        width: 20px;
+        left: 72px;
+        height: 20px;
+        background-color: #105fb5;
+        position: absolute;
+        border-radius: 0;
+        -webkit-transition: all 0.2s ease;
+        transition: all 0.2s ease;
+    }
+
+    .responsiveLl{
+        margin: 20px -87px;
+    }
+}
